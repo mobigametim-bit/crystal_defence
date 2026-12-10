@@ -58,7 +58,7 @@
   function setComboBadge(stage){
     const badge=$('comboBadge');
     if(!badge||stage<1)return;
-    badge.textContent='КОМБО';
+    badge.textContent=stage===1?'КОМБО':`КОМБО ${stage}`;
     badge.classList.add('visible');
     if(comboTimer)clearTimeout(comboTimer);
     comboTimer=setTimeout(()=>badge.classList.remove('visible'),2300);
@@ -91,14 +91,64 @@
     node.addEventListener('animationend',()=>node.remove(),{once:true});
     setTimeout(()=>node.remove(),1500);
   }
+  function showSpellAnnouncementSequence(groups,spellNames){
+    const byType=new Map();
+    for(const group of groups){
+      if(!byType.has(group.type))byType.set(group.type,[]);
+      byType.get(group.type).push(...group.cells);
+    }
+    const entries=[...byType].map(([type,cells])=>({
+      cells,
+      title:spellNames[type]||TYPES[type]?.name||'Заклинание',
+      color:TYPES[type]?.color||'#ffe59a'
+    }));
+    if(!entries.length)return;
+    if(entries.length===1){
+      showBoardAnnouncement(entries[0].cells,entries[0].title,'',entries[0].color);
+      return;
+    }
+    if(!boardFrameEl||!boardEffectsEl)return;
+    const frameRect=boardFrameEl.getBoundingClientRect();
+    boardEffectsEl.replaceChildren();
+    const points=entries.flatMap(entry=>entry.cells).map(([r,c])=>{
+      const tile=boardEl.children[r*COLS+c];
+      if(!tile)return null;
+      const rect=tile.getBoundingClientRect();
+      return {x:rect.left+rect.width/2-frameRect.left,y:rect.top+rect.height/2-frameRect.top};
+    }).filter(Boolean);
+    if(!points.length)return;
+    const x=points.reduce((sum,p)=>sum+p.x,0)/points.length;
+    const y=points.reduce((sum,p)=>sum+p.y,0)/points.length;
+    const node=document.createElement('div');
+    node.className='board-float-message spell-sequence';
+    node.style.left=x+'px';node.style.top=y+'px';
+    node.style.setProperty('--launch-distance',`-${Math.min(150,y+14)}px`);
+    node.style.setProperty('--launch-duration',`${1.35+(entries.length-1)*.36}s`);
+    entries.forEach((entry,index)=>{
+      const line=document.createElement('strong');
+      line.textContent=entry.title;
+      line.style.setProperty('--spell-index',index);
+      line.style.setProperty('--float-color',entry.color);
+      node.appendChild(line);
+    });
+    boardEffectsEl.appendChild(node);
+    const messageWidth=node.getBoundingClientRect().width;
+    node.style.left=Math.max(messageWidth/2+8,Math.min(frameRect.width-messageWidth/2-8,x))+'px';
+    const duration=(1.35+(entries.length-1)*.36)*1000+120;
+    node.addEventListener('animationend',()=>node.remove(),{once:true});
+    setTimeout(()=>node.remove(),duration);
+  }
   function announceMatches(groups,stage,suppressSpecial=false){
     if(!groups.length)return;
     const allCells=groups.flatMap(g=>g.cells);
+    if(stage>0){
+      const title=stage===1?'КОМБО':`КОМБО ${stage}`;
+      showBoardAnnouncement(allCells,title,'','#ffe59a');
+      return;
+    }
     const spellNames={fire:'Огненный шар',ice:'Ледяная стрела',lightning:'Молния',poison:'Ядовитый сгусток',light:'Световой луч'};
-    const title=stage>0?'КОМБО!':[...new Set(groups.map(g=>spellNames[g.type]||TYPES[g.type]?.name||'Заклинание'))].join(' · ');
-    const color=stage>0?'#ffe59a':(TYPES[groups[0].type]||TYPES.fire).color;
-    showBoardAnnouncement(allCells,title,'',color);
+    showSpellAnnouncementSequence(groups,spellNames);
   }
-  function getGroupPattern(group){
+    function getGroupPattern(group){
     const set=new Set(group.cells.map(([r,c])=>`${r},${c}`));
     let maxH=0,maxV=0,hasCo
