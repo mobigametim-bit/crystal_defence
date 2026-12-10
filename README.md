@@ -23,3 +23,14 @@
 - `.github/workflows/pages.yml` — автоматическая публикация на GitHub Pages после push в `main`.
 
 Чтобы собрать исходный HTML локально, склейте файлы `src/game-*.txt` по порядку в один файл.
+
+
+## Animated crystals
+
+Three animated crystal sheets are currently integrated:
+
+- `assets/crystal_fire.png` — fire
+- `assets/crystal_ice.png` — ice
+- `assets/crystal_lightning.png` — lightning
+
+Each sheet is a transparent 1024×1024 PNG with 16 frames in a 4×4 grid. The Pages build runs `scripts/apply_crystal_sprites.py` after assembling the game HTML. Poison and light crystals remain on their existing static visuals until their sheets are added.
