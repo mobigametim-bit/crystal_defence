@@ -46,6 +46,12 @@ border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);animation:h
 .dialog-stats span{font-size:11px;border:1px solid #ffffff1b;background:#ffffff09;border-radius:9px;padding:6px 9px;color:#dae4ee}
 .action-btn{border:1px solid #f8d68e;border-radius:11px;padding:11px 20px;background:linear-gradient(180deg,#f3cc7d,#c68e42);color:#241b11;font-weight:950;cursor:pointer;box-shadow:0 5px 15px #0004;width:100%}
 .dialog small{display:block;color:#8093a7;font-size:10px;margin-top:11px}
+.start-menu .dialog{width:min(300px,92%);padding:22px 26px}
+.start-menu #dialogText,.start-menu .dialog-stats,.start-menu .dialog small{display:none!important}
+.start-menu .start-record{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 16px}
+.start-menu .dialog-icon{font-size:40px;margin:0}
+.start-menu #dialogTitle{font-size:clamp(28px,6vw,36px);line-height:1;margin:0;color:var(--gold)}
+.start-menu #mainAction{width:100%;max-width:210px}
 .hidden{display:none!important}
 @keyframes enemyBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
 @keyframes enemyAttack{from{transform:translateX(0) scale(1)}to{transform:translateX(-5px) scale(1.06)}}
