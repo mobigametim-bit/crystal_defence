@@ -15,19 +15,19 @@
         for(let r=0;r<ROWS;r++){board[r][c]=col[r].type;specials[r][c]=col[r].special;}
       }
       renderBoard();stage++;depth++;await sleep(160);matches=findMatches();
-      if(matches.length){setComboBadge(stage);setHint('Комбо!');}
+      if(matches.length){setComboBadge(stage);setHint(stage===1?'Комбо!':`Комбо ${stage}!`);}
       preferredSpecial=null;suppressFirstSpecial=false;
     }
     if(depth>=8&&findMatches().length){
       for(let c=0;c<COLS;c++){const vals=board.map(row=>row[c]).filter(Boolean);while(vals.length<ROWS)vals.unshift(randType());for(let r=0;r<ROWS;r++){board[r][c]=vals[r];specials[r][c]=null;}}
       renderBoard();
     }
-    if(stage>1)showBattleMessage(`Комбо продолжается · бонус урона +${Math.round((stage-1)*28)}%`);
+    if(stage>0)showBattleMessage(stage===1?'Комбо · урон +10%':`Комбо ${stage} · урон +${stage*10}%`);
   }
   function matchMultiplier(size,depth){let m=1;if(size===4)m=1.45;else if(size===5)m=2.05;else if(size>=6)m=2.05+(size-5)*.27;return m*(1+depth*.32);}
   function targetEnemy(){return enemies.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x)[0]||null;}
-  function launchAttack(type,size,depth){
-    const typeInfo=TYPES[type],mult=matchMultiplier(size,depth),damage=typeInfo.base*mult;
+  function launchAttack(type,size,depth,comboNumber=0){
+    const typeInfo=TYPES[type],mult=matchMultiplier(size,depth),comboMultiplier=1+Math.max(0,comboNumber)*.10,damage=typeInfo.base*mult*comboMultiplier;
     // Matches always award points, even when the lane is temporarily empty between waves.
     score+=Math.round(size*5*(1+depth*.3));updateScore();
     const target=targetEnemy();if(!target)return;
@@ -37,7 +37,7 @@
     showDamage(target,primaryHit.dealt,typeInfo.color,primaryHit.multiplier);
     if(type==='fire'){
       for(const other of [...enemies]){if(other!==target&&Math.abs(other.x-target.x)<135){const hit=damageEnemy(other,damage*.38*(1-other.armor),'fire');showDamage(other,hit.dealt,'#ff9b63',hit.multiplier);}}
-      target.burn=Math.max(target.burn,2.6);target.burnDps=Math.max(target.burnDps,7.5*mult);
+      target.burn=Math.max(target.burn,2.6);target.burnDps=Math.max(target.burnDps,7.5*mult*comboMultiplier);
     }else if(type==='ice'){
       target.slowUntil=gameElapsed+2.7;target.slowFactor=.48;
       showStatus(target,'❄️');
@@ -45,7 +45,7 @@
       const chainTargets=enemies.filter(e=>e!==target&&e.hp>0).sort((a,b)=>Math.abs(a.x-target.x)-Math.abs(b.x-target.x)).slice(0,2);
       chainTargets.forEach((other,i)=>{const d=damage*(i===0?.52:.34)*(1-other.armor);const hit=damageEnemy(other,d,'lightning');showDamage(other,hit.dealt,'#d0adff',hit.multiplier);createProjectile(enemyPoint(target),enemyPoint(other),'#c9a8ff');});
     }else if(type==='poison'){
-      target.poison=Math.max(target.poison,3.8);target.poisonDps=Math.max(target.poisonDps,8.5*mult);showStatus(target,'☠️');
+      target.poison=Math.max(target.poison,3.8);target.poisonDps=Math.max(target.poisonDps,8.5*mult*comboMultiplier);showStatus(target,'☠️');
     }
     if(size>=4)showBattleMessage(size>=5?`${typeInfo.name}: МОЩНАЯ АТАКА!`:`${typeInfo.name}: усиленный выстрел`);
   }
