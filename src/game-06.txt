@@ -62,7 +62,7 @@ rner=false;
   }
   async function resolveCascades(depth,preferredSpecial=null,firstMatches=null,suppressFirstSpecial=false,forceActivation=[]){
     let matches=firstMatches||findMatches();
-    let stage=0,totalRemoved=0;
+    let stage=0,totalRemoved=0,comboCount=0;
     while((matches.length||forceActivation.length)&&depth<8){
       const toRemove=new Set(),newSpecials=new Map(),skipRemoval=new Set(),specialQueue=[];
       const addCell=(r,c)=>{
