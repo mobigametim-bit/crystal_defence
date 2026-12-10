@@ -79,7 +79,7 @@ rner=false;
         let anchor=specialKind?chooseSpecialAnchor(group,stage===0?preferredSpecial:null):null;
         if(anchor){const key=`${anchor.r},${anchor.c}`;newSpecials.set(key,specialKind);skipRemoval.add(key);}
         group.cells.forEach(([r,c])=>{if(!anchor||r!==anchor.r||c!==anchor.c)addCell(r,c);});
-        launchAttack(group.type,group.cells.length,depth);
+        launchAttack(group.type,group.cells.length,depth,stage);
       }
       // A deliberately swapped bomb/cross is queued even without a regular color match.
       for(const [r,c] of forceActivation)addCell(r,c);
@@ -109,7 +109,7 @@ rner=false;
         }
         // A special crystal also converts its board effect into a stronger weapon discharge.
         const bonusCount=Math.max(4,affected.length);
-        launchAttack(type,bonusCount,depth+stage*.65+0.5);
+        launchAttack(type,bonusCount,depth+stage*.65+0.5,stage);
         for(const [rr,cc] of affected)addCell(rr,cc);
       }
       // Mark newly-created specials only after the current clear has been determined.
