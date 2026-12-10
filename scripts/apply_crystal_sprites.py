@@ -38,7 +38,7 @@ sprite_css = """
 /* Animated 4x4 / 16-frame alpha PNG crystal sheets. */
 .tile.has-sprite:before{display:none}
 .tile.has-sprite .symbol{display:none}
-.crystal-sprite{position:absolute;inset:1%;z-index:1;display:block;background-repeat:no-repeat;background-size:400% 400%;background-position:0 0;pointer-events:none;image-rendering:auto;animation:crystalSprite 1.6s infinite;animation-delay:var(--sprite-delay,0s)}
+.crystal-sprite{position:absolute;inset:1%;z-index:1;display:block;background-repeat:no-repeat;background-size:400% 400%;background-position:0 0;pointer-events:none;image-rendering:auto;animation:crystalSprite 3s infinite;animation-delay:var(--sprite-delay,0s)}
 .sprite-fire{background-image:url("assets/crystal_fire.png")}
 .sprite-ice{background-image:url("assets/crystal_ice.png")}
 .sprite-lightning{background-image:url("assets/crystal_lightning.png")}
@@ -78,6 +78,19 @@ replace_once(
     "function togglePause(){if(!running||gameOver)return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';",
     "function togglePause(){if(!running||gameOver)return;paused=!paused;document.body.classList.toggle('game-paused',paused);$('pauseBtn').textContent=paused?'▶':'Ⅱ';",
     "pause animation toggle",
+)
+
+
+replace_once(
+    "  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';lastTime=performance.now();scheduleIdleHint();}else startGame();});",
+    "  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;document.body.classList.remove('game-paused');$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';lastTime=performance.now();scheduleIdleHint();}else startGame();});",
+    "resume animation state reset",
+)
+
+replace_once(
+    "  $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;dialogAction='start';$('overlay').classList.remove('hidden');",
+    "  $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;document.body.classList.add('game-paused');dialogAction='start';$('overlay').classList.remove('hidden');",
+    "restart confirmation animation pause",
 )
 
 if "assets/crystal_fire.png" not in source or "assets/crystal_ice.png" not in source or "assets/crystal_lightning.png" not in source:
