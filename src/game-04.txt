@@ -18,6 +18,7 @@ y">
   </section>
 
 </div>
+<div class="asset-loader" id="assetLoader" role="status" aria-live="polite" aria-label="Загрузка игры"><div class="asset-loader-label">ЗАГРУЗКА<span class="asset-loader-dot">.</span><span class="asset-loader-dot">.</span><span class="asset-loader-dot">.</span></div></div>
 <script>
 (() => {
   'use strict';
