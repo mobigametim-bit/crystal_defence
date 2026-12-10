@@ -15,14 +15,14 @@
         for(let r=0;r<ROWS;r++){board[r][c]=col[r].type;specials[r][c]=col[r].special;}
       }
       renderBoard();stage++;depth++;await sleep(160);matches=findMatches();
-      if(matches.length){setComboBadge(stage);setHint(stage===1?'Комбо!':`Комбо ${stage}!`);}
+      if(matches.length){comboCount=stage;setComboBadge(stage);setHint(stage===1?'Комбо!':`Комбо ${stage}!`);}
       preferredSpecial=null;suppressFirstSpecial=false;
     }
     if(depth>=8&&findMatches().length){
       for(let c=0;c<COLS;c++){const vals=board.map(row=>row[c]).filter(Boolean);while(vals.length<ROWS)vals.unshift(randType());for(let r=0;r<ROWS;r++){board[r][c]=vals[r];specials[r][c]=null;}}
       renderBoard();
     }
-    if(stage>0)showBattleMessage(stage===1?'Комбо · урон +10%':`Комбо ${stage} · урон +${stage*10}%`);
+    if(comboCount>0)showBattleMessage(comboCount===1?'Комбо · урон +10%':`Комбо ${comboCount} · урон +${comboCount*10}%`);
   }
   function matchMultiplier(size,depth){let m=1;if(size===4)m=1.45;else if(size===5)m=2.05;else if(size>=6)m=2.05+(size-5)*.27;return m*(1+depth*.32);}
   function targetEnemy(){return enemies.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x)[0]||null;}
