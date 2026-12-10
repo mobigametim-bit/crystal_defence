@@ -88,7 +88,7 @@
     const messageWidth=node.getBoundingClientRect().width;
     const safeX=Math.max(messageWidth/2+8,Math.min(frameRect.width-messageWidth/2-8,x));
     node.style.left=safeX+'px';
-    node.addEventListener('animationend',()=>node.remove(),{once:true});
+    node.addEventListener('animationend',event=>{if(event.target===node)node.remove();});
     setTimeout(()=>node.remove(),1500);
   }
   function showSpellAnnouncementSequence(groups,spellNames){
@@ -135,7 +135,7 @@
     const messageWidth=node.getBoundingClientRect().width;
     node.style.left=Math.max(messageWidth/2+8,Math.min(frameRect.width-messageWidth/2-8,x))+'px';
     const duration=(1.35+(entries.length-1)*.36)*1000+120;
-    node.addEventListener('animationend',()=>node.remove(),{once:true});
+    node.addEventListener('animationend',event=>{if(event.target===node)node.remove();});
     setTimeout(()=>node.remove(),duration);
   }
   function announceMatches(groups,stage,suppressSpecial=false){
