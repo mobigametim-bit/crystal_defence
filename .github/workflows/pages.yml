@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Assemble standalone game HTML
         run: cat src/game-*.txt > index.html
-      - name: Configure GitHub Pages
+      - name: Apply animated crystal sprites\n        run: python scripts/apply_crystal_sprites.py index.html\n      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
