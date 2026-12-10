@@ -25,6 +25,35 @@ oji">${e.emoji}</div><div class="enemy-bar"><div class="enemy-bar-fill"></div></
       if(e.node){const status=e.node.querySelector('.enemy-status');if(status)status.textContent=e.burn>0?'🔥':e.poison>0?'☠️':slowed?'❄️':'';}
     }
   }
+  async function finishLoadingScreen(){
+    const loader=$('assetLoader');
+    if(!loader)return;
+    const spriteUrls=['assets/crystal_fire.png','assets/crystal_ice.png','assets/crystal_lightning.png'];
+    const imagePromises=spriteUrls.map(url=>new Promise(resolve=>{
+      const image=new Image();
+      let settled=false;
+      const finish=()=>{
+        if(settled)return;
+        settled=true;
+        const decoded=typeof image.decode==='function'?image.decode().catch(()=>{}):Promise.resolve();
+        decoded.then(resolve);
+      };
+      image.onload=finish;
+      image.onerror=()=>{if(!settled){settled=true;resolve();}};
+      image.src=url;
+      if(image.complete&&image.naturalWidth>0)finish();
+    }));
+    const pageLoaded=document.readyState==='complete'?Promise.resolve():new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+    try{
+      await Promise.all([...imagePromises,pageLoaded]);
+      if(document.fonts?.ready)await document.fonts.ready.catch(()=>{});
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }catch(error){
+      console.warn('Не удалось дождаться полной загрузки графики:',error);
+    }
+    loader.classList.add('is-hidden');
+    setTimeout(()=>loader.remove(),400);
+  }
   function endGame(){clearIdleHint();clearComboBadge();gameOver=true;running=false;cancelAnimationFrame(frameId);selected=null;busy=true;dialogAction='start';$('pauseBtn').textContent='Ⅱ';$('overlay').classList.remove('hidden');$('overlay').classList.remove('start-menu');$('dialogIcon').textContent='🏚️';$('dialogTitle').textContent='Башня пала';$('dialogText').textContent=`Ты продержался до волны ${wave} и набрал ${score} очков. Попробуй другую тактику и продержись дольше.`;$('mainAction').textContent='ПОПРОБОВАТЬ СНОВА';$('battleMessage').textContent='Оборона разрушена';}
   function shuffleBoard(){
     clearIdleHint();selected=null;
@@ -84,6 +113,7 @@ oji">${e.emoji}</div><div class="enemy-bar"><div class="enemy-bar-fill"></div></
   $('best').textContent=String(best);$('dialogIcon').textContent='🏆';$('dialogTitle').textContent=best.toLocaleString('ru-RU');$('mainAction').textContent='СТАРТ';
   setResponsiveBoardSize(true);
   makeBoard();renderBoard();updateTower();updateWaveUI();
+  finishLoadingScreen();
 })();
 </script>
 </body>
