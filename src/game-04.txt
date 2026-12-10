@@ -1,10 +1,10 @@
 y">
       <div class="dialog" id="dialog">
-        <div class="dialog-icon" id="dialogIcon">💎</div>
-        <h1 id="dialogTitle">Защити кристальную башню!</h1>
+        <div class="start-record"><div class="dialog-icon" id="dialogIcon">🏆</div>
+        <h1 id="dialogTitle">0</h1></div>
         <p id="dialogText">Меняй соседние кристаллы: совпадения запускают атаки. Ищи слабости врагов (+) и обходи их сопротивления (−).</p>
         <div class="dialog-stats"><span>💠 5 видов оружия</span><span>💥 Особые кристаллы</span><span>⚡ Комбо и каскады</span></div>
-        <button class="action-btn" id="mainAction">НАЧАТЬ ОБОРОНУ</button>
+        <button class="action-btn" id="mainAction">СТАРТ</button>
         <small>4 в ряд — 💣 3×3 · 5 — 🌈 весь цвет · L/T — ✴️ строка + столбец<br>Особый кристалл активируется обменом с любым соседом</small>
       </div>
     </div>
