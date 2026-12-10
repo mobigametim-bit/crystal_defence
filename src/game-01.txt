@@ -59,4 +59,5 @@ button{font:inherit;color:inherit}
 .enemy-trait .weak{color:#ffd47c}.enemy-trait .resist{color:#a7bacb}
 .damage-pop{position:absolute;z-index:7;pointer-events:none;font-size:14px;font-weight:950;color:#fff4c7;text-shadow:0 2px 5px #000,0 0 10px #ffc66a;animation:floatUp .8s ease-out forwards;white-space:nowrap}
 .projectile{position:absolute;z-index:6;left:0;top:0;width:17px;height:17px;border-radius:50%;pointer-events:none;box-shadow:0 0 15px currentColor;animation:fly .34s cubic-bezier(.2,.8,.25,1) forwards}
+.projectile:after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff;opacity:.9}
 .hit-flash{position:absolute;z-index:7;width:46px;height:46px;border:2px solid currentColor;

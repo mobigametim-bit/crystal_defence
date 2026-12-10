@@ -119,3 +119,4 @@ rner=false;
       for(const key of toRemove){const [r,c]=key.split(',').map(Number);boardEl.children[r*COLS+c]?.classList.add('matched');}
       await sleep(245);
       for(const key of toRemove){const [r,c]=key.split(',').map(Number);board[r][c]=null;specials[r][c]=null;}
+ 
