@@ -55,10 +55,10 @@
     if(Math.abs(sr-r)+Math.abs(sc-c)!==1){selected={r,c};renderBoard();scheduleIdleHint();return;}
     selected=null;trySwap(sr,sc,r,c);
   }
-  function setComboBadge(stage,removed,groups){
+  function setComboBadge(stage){
     const badge=$('comboBadge');
-    if(!badge)return;
-    badge.textContent=stage>1?`КАСКАД ×${stage} · ${removed} 💎`:`КОМБО · ${groups} ${groups===1?'АТАКА':'АТАКИ'}`;
+    if(!badge||stage<1)return;
+    badge.textContent='КОМБО';
     badge.classList.add('visible');
     if(comboTimer)clearTimeout(comboTimer);
     comboTimer=setTimeout(()=>badge.classList.remove('visible'),2300);
@@ -91,22 +91,13 @@
     node.addEventListener('animationend',()=>node.remove(),{once:true});
     setTimeout(()=>node.remove(),1500);
   }
-  function crystalCountLabel(n){const n100=n%100,n10=n%10;const word=n10===1&&n100!==11?'КРИСТАЛЛ':n10>=2&&n10<=4&&(n100<12||n100>14)?'КРИСТАЛЛА':'КРИСТАЛЛОВ';return `${n} ${word}`;}
   function announceMatches(groups,stage,suppressSpecial=false){
     if(!groups.length)return;
-    const total=groups.reduce((sum,g)=>sum+g.cells.length,0);
     const allCells=groups.flatMap(g=>g.cells);
-    const info=TYPES[groups[0].type]||TYPES.fire;
-    const patterns=groups.map(g=>suppressSpecial?null:getGroupPattern(g));
-    const specialKind=['rainbow','cross','bomb'].find(kind=>patterns.includes(kind))||null;
-    let title='КОМБО!',detail=`${crystalCountLabel(total)} · ${info.symbol} ${info.name.toUpperCase()}`;
-    let color=info.color;
-    if(stage>0){title=`КАСКАД ×${stage+1}!`;detail=`${groups.length>1?groups.length+' КОМБИНАЦИИ · ':''}${crystalCountLabel(total)} · БОНУС УРОНА +${Math.round(stage*32)}%`;}
-    else if(specialKind==='bomb'){title='БОМБА СОЗДАНА!';detail=`${groups.length>1?groups.length+' КОМБИНАЦИИ · ':''}${crystalCountLabel(total)} · ВЗРЫВ 3 × 3`;color='#ffad79';}
-    else if(specialKind==='rainbow'){title='РАДУГА СОЗДАНА!';detail=`${crystalCountLabel(total)} · ОЧИСТКА ЦВЕТА`;color='#ffe27a';}
-    else if(specialKind==='cross'){title='КРЕСТ СОЗДАН!';detail=`${crystalCountLabel(total)} · УДАР ПО СТРОКЕ И СТОЛБЦУ`;color='#9fe8ff';}
-    else if(groups.length>1){title=`КОМБО ×${groups.length}!`;detail=`${crystalCountLabel(total)} · ${groups.map(g=>TYPES[g.type].symbol).filter((v,i,a)=>a.indexOf(v)===i).join(' + ')}`;}
-    showBoardAnnouncement(allCells,title,detail,color);
+    const spellNames={fire:'Огненный шар',ice:'Ледяная стрела',lightning:'Молния',poison:'Ядовитый сгусток',light:'Световой луч'};
+    const title=stage>0?'КОМБО!':[...new Set(groups.map(g=>spellNames[g.type]||TYPES[g.type]?.name||'Заклинание'))].join(' · ');
+    const color=stage>0?'#ffe59a':(TYPES[groups[0].type]||TYPES.fire).color;
+    showBoardAnnouncement(allCells,title,'',color);
   }
   function getGroupPattern(group){
     const set=new Set(group.cells.map(([r,c])=>`${r},${c}`));
