@@ -1,0 +1,121 @@
+rner=false;
+    for(const [r,c] of group.cells){
+      let h=1,v=1;
+      for(let x=c-1;set.has(`${r},${x}`);x--)h++;
+      for(let x=c+1;set.has(`${r},${x}`);x++)h++;
+      for(let y=r-1;set.has(`${y},${c}`);y--)v++;
+      for(let y=r+1;set.has(`${y},${c}`);y++)v++;
+      maxH=Math.max(maxH,h);maxV=Math.max(maxV,v);
+      if(h>=3&&v>=3)hasCorner=true;
+    }
+    if(hasCorner)return 'cross';
+    if(group.cells.length>=5)return 'rainbow';
+    if(maxH>=4||maxV>=4)return 'bomb';
+    return null;
+  }
+  function chooseSpecialAnchor(group,preferred){
+    if(preferred&&group.cells.some(([r,c])=>r===preferred.r&&c===preferred.c)&&!specials[preferred.r][preferred.c])return preferred;
+    const candidates=group.cells.filter(([r,c])=>!specials[r][c]);
+    if(!candidates.length)return null;
+    const centerR=group.cells.reduce((n,p)=>n+p[0],0)/group.cells.length;
+    const centerC=group.cells.reduce((n,p)=>n+p[1],0)/group.cells.length;
+    candidates.sort((a,b)=>Math.abs(a[0]-centerR)+Math.abs(a[1]-centerC)-(Math.abs(b[0]-centerR)+Math.abs(b[1]-centerC)));
+    return {r:candidates[0][0],c:candidates[0][1]};
+  }
+  async function trySwap(r1,c1,r2,c2){
+    if(busy)return;busy=true;
+    clearComboBadge();
+    const rainbowAtStart=specials[r1][c1]==='rainbow'?{r:r1,c:c1,target:board[r2][c2]}:specials[r2][c2]==='rainbow'?{r:r2,c:c2,target:board[r1][c1]}:null;
+    [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]];
+    [specials[r1][c1],specials[r2][c2]]=[specials[r2][c2],specials[r1][c1]];
+    if(rainbowAtStart){
+      const rainbowNow=specials[r1][c1]==='rainbow'?{r:r1,c:c1}:{r:r2,c:c2};
+      board[rainbowNow.r][rainbowNow.c]=rainbowAtStart.target;
+    }
+    // Bomb and cross crystals activate when deliberately swapped with any adjacent crystal.
+    const forceActivation=[];
+    if(specials[r1][c1]==='bomb'||specials[r1][c1]==='cross')forceActivation.push([r1,c1]);
+    if(specials[r2][c2]==='bomb'||specials[r2][c2]==='cross')forceActivation.push([r2,c2]);
+    renderBoard();
+    await sleep(115);
+    let matches=findMatches();
+    let forced=null;
+    if(rainbowAtStart){
+      const cells=[];
+      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(board[r][c]===rainbowAtStart.target||specials[r][c]==='rainbow')cells.push([r,c]);
+      forced=[{type:rainbowAtStart.target,cells}];
+      // Preserve any other ordinary matches created by the same swap.
+      const rainbowCells=new Set(cells.map(([r,c])=>`${r},${c}`));
+      matches=[...matches.filter(group=>!group.cells.some(([r,c])=>rainbowCells.has(`${r},${c}`))),...forced];
+    }
+    if(!matches.length&&!rainbowAtStart&&!forceActivation.length){
+      [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]];
+      [specials[r1][c1],specials[r2][c2]]=[specials[r2][c2],specials[r1][c1]];
+      renderBoard();
+      const a=boardEl.children[r1*COLS+c1],b=boardEl.children[r2*COLS+c2];a?.classList.add('invalid');b?.classList.add('invalid');
+      setHint('Эта перестановка не создаёт комбинацию');await sleep(240);setHint('Выбери два соседних кристалла');busy=false;scheduleIdleHint();return;
+    }
+    setHint('Комбинация! Башня атакует');
+    await resolveCascades(0,{r:r2,c:c2},matches,!!rainbowAtStart,forceActivation);
+    if(!hasValidMove()){setHint('Новых ходов нет — поле полностью обновляется');await sleep(300);shuffleBoard();}
+    setHint('Выбери два соседних кристалла');busy=false;scheduleIdleHint();
+  }
+  async function resolveCascades(depth,preferredSpecial=null,firstMatches=null,suppressFirstSpecial=false,forceActivation=[]){
+    let matches=firstMatches||findMatches();
+    let stage=0,totalRemoved=0;
+    while((matches.length||forceActivation.length)&&depth<8){
+      const toRemove=new Set(),newSpecials=new Map(),skipRemoval=new Set(),specialQueue=[];
+      const addCell=(r,c)=>{
+        if(r<0||r>=ROWS||c<0||c>=COLS||board[r][c]===null)return;
+        const key=`${r},${c}`;
+        if(skipRemoval.has(key)||toRemove.has(key))return;
+        toRemove.add(key);
+        if(specials[r][c])specialQueue.push([r,c]);
+      };
+      // Resolve normal matches and leave one charged crystal behind for larger patterns.
+      announceMatches(matches,stage,stage===0&&suppressFirstSpecial);
+      for(const group of matches){
+        const specialKind=(stage===0&&suppressFirstSpecial)?null:getGroupPattern(group);
+        let anchor=specialKind?chooseSpecialAnchor(group,stage===0?preferredSpecial:null):null;
+        if(anchor){const key=`${anchor.r},${anchor.c}`;newSpecials.set(key,specialKind);skipRemoval.add(key);}
+        group.cells.forEach(([r,c])=>{if(!anchor||r!==anchor.r||c!==anchor.c)addCell(r,c);});
+        launchAttack(group.type,group.cells.length,depth);
+      }
+      // A deliberately swapped bomb/cross is queued even without a regular color match.
+      for(const [r,c] of forceActivation)addCell(r,c);
+      forceActivation=[];
+      // Special crystals chain-react when a match or another special hits them.
+      const activated=new Set();
+      while(specialQueue.length){
+        const [r,c]=specialQueue.shift(),key=`${r},${c}`;
+        if(activated.has(key)||skipRemoval.has(key))continue;
+        activated.add(key);
+        const kind=specials[r][c],type=board[r][c];
+        if(!kind||!type)continue;
+        let affected=[];
+        if(kind==='bomb'){
+          showBoardAnnouncement([[r,c]],'ВЗРЫВ 3 × 3!','КРИСТАЛЛЬНАЯ БОМБА','#ffad79');
+          for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&board[rr][cc]!==null)affected.push([rr,cc]);
+          showBattleMessage('Кристалл-бомба: взрыв 3 × 3!');
+        }else if(kind==='cross'){
+          showBoardAnnouncement([[r,c]],'КРЕСТОВОЙ УДАР!','ОЧИЩЕНЫ СТРОКА И СТОЛБЕЦ','#9fe8ff');
+          for(let cc=0;cc<COLS;cc++)if(board[r][cc]!==null)affected.push([r,cc]);
+          for(let rr=0;rr<ROWS;rr++)if(board[rr][c]!==null)affected.push([rr,c]);
+          showBattleMessage('Крест-кристалл: очищены строка и столбец!');
+        }else if(kind==='rainbow'){
+          showBoardAnnouncement([[r,c]],'РАДУЖНЫЙ ВЗРЫВ!',`ВСЕ КРИСТАЛЛЫ ${TYPES[type].name.toUpperCase()}`,'#ffe27a');
+          for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++)if(board[rr][cc]===type)affected.push([rr,cc]);
+          showBattleMessage(`Радужный кристалл: все ${TYPES[type].name.toLowerCase()} кристаллы!`);
+        }
+        // A special crystal also converts its board effect into a stronger weapon discharge.
+        const bonusCount=Math.max(4,affected.length);
+        launchAttack(type,bonusCount,depth+stage*.65+0.5);
+        for(const [rr,cc] of affected)addCell(rr,cc);
+      }
+      // Mark newly-created specials only after the current clear has been determined.
+      for(const [key,kind] of newSpecials){const [r,c]=key.split(',').map(Number);specials[r][c]=kind;}
+      if(!toRemove.size)break;
+      totalRemoved+=toRemove.size;
+      for(const key of toRemove){const [r,c]=key.split(',').map(Number);boardEl.children[r*COLS+c]?.classList.add('matched');}
+      await sleep(245);
+      for(const key of toRemove){const [r,c]=key.split(',').map(Number);board[r][c]=null;specials[r][c]=null;}

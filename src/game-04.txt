@@ -1,0 +1,126 @@
+y">
+      <div class="dialog" id="dialog">
+        <div class="dialog-icon" id="dialogIcon">💎</div>
+        <h1 id="dialogTitle">Защити кристальную башню!</h1>
+        <p id="dialogText">Меняй соседние кристаллы: совпадения запускают атаки. Ищи слабости врагов (+) и обходи их сопротивления (−).</p>
+        <div class="dialog-stats"><span>💠 5 видов оружия</span><span>💥 Особые кристаллы</span><span>⚡ Комбо и каскады</span></div>
+        <button class="action-btn" id="mainAction">НАЧАТЬ ОБОРОНУ</button>
+        <small>4 в ряд — 💣 3×3 · 5 — 🌈 весь цвет · L/T — ✴️ строка + столбец<br>Особый кристалл активируется обменом с любым соседом</small>
+      </div>
+    </div>
+
+  <section class="board-area" aria-label="Поле кристаллов">
+    <div class="board-heading">
+      <div class="board-title">Поле кристаллов <span id="boardDimensions" style="color:#7890a6;font-weight:500">· 8 × 8</span><span class="combo-badge" id="comboBadge" aria-live="polite"></span></div>
+      <div class="board-hint" id="boardHint">Меняй соседние кристаллы кликом или перетаскиванием</div>
+    </div>
+    <div class="board-frame"><div class="board" id="board" role="grid" aria-label="Кристаллы для комбинаций"></div><div class="board-effects" id="boardEffects" aria-hidden="true"></div></div>
+  </section>
+
+</div>
+<script>
+(() => {
+  'use strict';
+  let ROWS=8, COLS=8;
+  function setAppLayoutForBoard(){
+    const app=document.querySelector('.app');
+    const wide=window.innerWidth/Math.max(1,window.innerHeight)>=1.18;
+    if(!app)return;
+    if(!wide){app.style.gridTemplateRows='';return;}
+    const headerHeight=window.innerHeight<=650?38:50;
+    const remaining=Math.max(0,window.innerHeight-headerHeight);
+    const appStyle=getComputedStyle(app);
+    const innerWidth=app.clientWidth-parseFloat(appStyle.paddingLeft||0)-parseFloat(appStyle.paddingRight||0);
+    const desiredBoardHeight=innerWidth/3;
+    const minBattleHeight=window.innerHeight<=480?125:150;
+    const maxBattleHeight=remaining*.40;
+    const battleHeight=Math.max(minBattleHeight,Math.min(maxBattleHeight,remaining-desiredBoardHeight));
+    app.style.gridTemplateRows=`${headerHeight}px ${battleHeight}px minmax(0,1fr)`;
+  }
+  function getResponsiveBoardSize(){
+    const wide=window.innerWidth/Math.max(1,window.innerHeight)>=1.18;
+    const frame=document.querySelector('.board-frame');
+    const rect=frame?.getBoundingClientRect();
+    if(wide){
+      const cols=18;
+      const rows=rect&&rect.width>0?Math.max(6,Math.min(10,Math.round(cols*rect.height/rect.width))):6;
+      return {rows,cols}; // Landscape: 18 columns with a 3:1 target field ratio.
+    }
+    const cols=8;
+    const rows=rect&&rect.width>0?Math.max(8,Math.min(14,Math.round(cols*rect.height/rect.width))):8;
+    return {rows,cols}; // Portrait: keep crystals close to square while filling the full height.
+  }
+  function setResponsiveBoardSize(force=false){
+    setAppLayoutForBoard();
+    const next=getResponsiveBoardSize();
+    if(!force&&next.rows===ROWS&&next.cols===COLS)return false;
+    ROWS=next.rows;COLS=next.cols;
+    const label=$('boardDimensions');if(label)label.textContent=`· ${COLS} × ${ROWS}`;
+    boardEl.style.gridTemplateColumns=`repeat(${COLS},minmax(0,1fr))`;
+    boardEl.style.gridTemplateRows=`repeat(${ROWS},minmax(0,1fr))`;
+    if(board.length){makeBoard();renderBoard();}
+    return true;
+  }
+  const TYPES={
+    fire:{name:'Огонь',symbol:'🔥',base:38,color:'#ff7654',desc:'Урон по площади + горение'},
+    ice:{name:'Лёд',symbol:'❄️',base:25,color:'#62c8ff',desc:'Замедляет противника'},
+    lightning:{name:'Молния',symbol:'⚡',base:32,color:'#c19aff',desc:'Цепная атака по врагам'},
+    poison:{name:'Яд',symbol:'☠️',base:22,color:'#83d47b',desc:'Длительный урон отравлением'},
+    light:{name:'Свет',symbol:'✦',base:55,color:'#ffd66e',desc:'Мощный удар, пробивающий броню'}
+  };
+  const TYPE_KEYS=Object.keys(TYPES);
+  const ENEMY_TYPES={
+    runner:{name:'Бегун',emoji:'🐺',hp:55,speed:47,damage:12,armor:0,cls:'runner',weakTo:['ice'],resistTo:['poison']},
+    raider:{name:'Налётчик',emoji:'👹',hp:78,speed:29,damage:17,armor:0.04,cls:'raider',weakTo:['fire'],resistTo:['light']},
+    armored:{name:'Страж',emoji:'🛡️',hp:132,speed:19,damage:23,armor:0.38,cls:'armored',weakTo:['lightning','light'],resistTo:['fire']},
+    brute:{name:'Громила',emoji:'🧌',hp:205,speed:13,damage:30,armor:0.16,cls:'brute',weakTo:['poison','fire'],resistTo:['ice']},
+    boss:{name:'Титан',emoji:'🗿',hp:480,speed:10,damage:44,armor:0.22,cls:'boss',weakTo:['lightning','poison'],resistTo:['fire']}
+  };
+  const $=id=>document.getElementById(id);
+  const boardEl=$('board'), battleEl=$('battle'), enemiesEl=$('enemies'), boardFrameEl=document.querySelector('.board-frame'), boardEffectsEl=$('boardEffects');
+  let board=[],specials=[],selected=null,busy=false,running=false,paused=false,gameOver=false;
+  let pointerStart=null,suppressBoardClick=false,idleHintTimer=null,hintedMove=null,comboTimer=null;
+  let savedBest=0;try{savedBest=Number(localStorage.getItem('crystalTowerBest')||0);}catch(_){}
+  let towerHp=1000,towerMax=1000,score=0,best=savedBest,wave=1;
+  let dialogAction='start';
+  let enemies=[],enemyId=0,spawned=0,waveTotal=8,spawnTimer=0,spawnInterval=2.15,lastTime=0,frameId=0;
+  let lastAttackTime=0, gameElapsed=0;
+  $('best').textContent=best;
+
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const randType=()=>TYPE_KEYS[Math.floor(Math.random()*TYPE_KEYS.length)];
+  function makesRunAt(b,r,c,type){
+    return (c>=2&&b[r][c-1]===type&&b[r][c-2]===type)||(r>=2&&b[r-1][c]===type&&b[r-2][c]===type);
+  }
+  function findMatches(b=board){
+    const marked=new Set();
+    for(let r=0;r<ROWS;r++){
+      let c=0;
+      while(c<COLS){let start=c,type=b[r][c];while(c<COLS&&b[r][c]===type)c++;if(type&&c-start>=3)for(let k=start;k<c;k++)marked.add(`${r},${k}`);}
+    }
+    for(let c=0;c<COLS;c++){
+      let r=0;
+      while(r<ROWS){let start=r,type=b[r][c];while(r<ROWS&&b[r][c]===type)r++;if(type&&r-start>=3)for(let k=start;k<r;k++)marked.add(`${k},${c}`);}
+    }
+    if(!marked.size)return [];
+    const seen=new Set(),clusters=[];
+    for(const key of marked){
+      if(seen.has(key))continue;
+      const [sr,sc]=key.split(',').map(Number),stack=[[sr,sc]],cells=[];seen.add(key);
+      while(stack.length){const [r,c]=stack.pop();cells.push([r,c]);for(const [nr,nc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]){const nk=`${nr},${nc}`;if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&marked.has(nk)&&!seen.has(nk)&&b[nr][nc]===b[sr][sc]){seen.add(nk);stack.push([nr,nc]);}}}
+      clusters.push({type:b[sr][sc],cells});
+    }
+    return clusters;
+  }
+  function findValidMove(b=board){
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)for(const [dr,dc] of [[1,0],[0,1]]){
+      const nr=r+dr,nc=c+dc;if(nr>=ROWS||nc>=COLS)continue;
+      [b[r][c],b[nr][nc]]=[b[nr][nc],b[r][c]];
+      const ok=findMatches(b).length>0 || !!specials[r]?.[c] || !!specials[nr]?.[nc];
+      [b[r][c],b[nr][nc]]=[b[nr][nc],b[r][c]];
+      if(ok)return [{r,c},{r:nr,c:nc}];
+    }
+    return null;
+  }
+  function hasValidMove(b=board){return !!findValidMove(b);}
+  function makeBoard(){

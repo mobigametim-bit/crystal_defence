@@ -1,0 +1,89 @@
+oji">${e.emoji}</div><div class="enemy-bar"><div class="enemy-bar-fill"></div></div><div class="enemy-name">${e.name}</div><div class="enemy-trait" title="${traitTitle}"><span class="weak">+${weakText}</span> <span class="resist">−${resistText}</span></div>`;enemiesEl.appendChild(node);e.node=node;enemies.push(e);updateEnemyNode(e);positionEnemy(e);
+  }
+  function positionEnemy(e){if(e.node)e.node.style.left=e.x+'px';}
+  function updateWaveUI(){$('waveLabel').textContent=`ВОЛНА ${wave}`;}
+  function startNextWave(){wave++;spawned=0;waveTotal=8+Math.min(10,(wave-1)*2);spawnInterval=Math.max(1.25,2.35-(wave-1)*.06);spawnTimer=.45;updateWaveUI();showBattleMessage(`Волна ${wave} — противник усиливается`);}
+  function showBattleMessage(text){$('battleMessage').textContent=text;}
+  function updateScore(){$('score').textContent=score;if(score>best){best=score;try{localStorage.setItem('crystalTowerBest',String(best));}catch(_){}$('best').textContent=best;}}
+  function updateTower(){ $('healthText').textContent=`${Math.ceil(towerHp)} / ${towerMax}`;$('healthFill').style.width=Math.max(0,towerHp/towerMax*100)+'%'; }
+  function gameLoop(now){
+    if(!running)return;
+    frameId=requestAnimationFrame(gameLoop);
+    if(paused||gameOver){lastTime=now;return;}
+    const dt=Math.min(.05,(now-lastTime)/1000||0);lastTime=now;gameElapsed+=dt;spawnTimer-=dt;
+    if(spawned<waveTotal&&spawnTimer<=0){spawnEnemy();spawned++;spawnTimer=spawnInterval;}
+    if(spawned>=waveTotal&&enemies.length===0)startNextWave();
+    const targetX=battleEl.clientWidth*.165;
+    for(const e of [...enemies]){
+      if(e.dead)continue;
+      if(e.burn>0){e.burn-=dt;damageEnemy(e,e.burnDps*dt,'fire');if(e.hp<=0||e.dead)continue;}
+      if(e.poison>0){e.poison-=dt;damageEnemy(e,e.poisonDps*dt,'poison');if(e.hp<=0||e.dead)continue;}
+      const slowed=gameElapsed<e.slowUntil;
+      if(e.x>targetX){e.x-=e.speed*(slowed?e.slowFactor:1)*dt;if(e.x<targetX)e.x=targetX;positionEnemy(e);if(e.node)e.node.classList.toggle('attacking',e.x<=targetX+1);}
+      else{e.attackTimer-=dt;if(e.attackTimer<=0){e.attackTimer=1.05;towerHp-=e.damage;updateTower();showBattleMessage(`${e.name} атакует башню!`);if(towerHp<=0){towerHp=0;updateTower();endGame();break;}}}
+      if(e.hp<e.maxHp)updateEnemyNode(e);
+      if(e.node){const status=e.node.querySelector('.enemy-status');if(status)status.textContent=e.burn>0?'🔥':e.poison>0?'☠️':slowed?'❄️':'';}
+    }
+  }
+  function endGame(){clearIdleHint();clearComboBadge();gameOver=true;running=false;cancelAnimationFrame(frameId);selected=null;busy=true;dialogAction='start';$('pauseBtn').textContent='Ⅱ';$('overlay').classList.remove('hidden');$('dialogIcon').textContent='🏚️';$('dialogTitle').textContent='Башня пала';$('dialogText').textContent=`Ты продержался до волны ${wave} и набрал ${score} очков. Попробуй другую тактику и продержись дольше.`;$('mainAction').textContent='ПОПРОБОВАТЬ СНОВА';$('battleMessage').textContent='Оборона разрушена';}
+  function shuffleBoard(){
+    clearIdleHint();selected=null;
+    // Replace every cell with a newly generated crystal layout, guaranteeing a playable board.
+    makeBoard();renderBoard();
+    showBattleMessage('Поле обновлено — ходи дальше!');
+    if(running&&!paused&&!busy&&!gameOver)scheduleIdleHint();
+  }
+  function createProjectileEffect(){/* reserved for visual effect additions */}
+  function startGame(){
+    clearIdleHint();clearComboBadge();pointerStart=null;cancelAnimationFrame(frameId);running=true;paused=false;gameOver=false;busy=false;selected=null;towerHp=towerMax;score=0;wave=1;enemies.forEach(e=>e.node?.remove());enemies=[];enemyId=0;spawned=0;waveTotal=8;spawnTimer=.8;spawnInterval=2.35;gameElapsed=0;updateScore();updateTower();updateWaveUI();makeBoard();renderBoard();$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';showBattleMessage('Враги идут! Собирай кристаллы');lastTime=performance.now();frameId=requestAnimationFrame(gameLoop);scheduleIdleHint();
+  }
+  function togglePause(){if(!running||gameOver)return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';if(paused){clearIdleHint();dialogAction='resume';$('overlay').classList.remove('hidden');$('dialogIcon').textContent='⏸️';$('dialogTitle').textContent='Пауза';$('dialogText').textContent='Враги остановились. Переведи дыхание и продолжай оборону.';$('mainAction').textContent='ПРОДОЛЖИТЬ';}else{$('overlay').classList.add('hidden');lastTime=performance.now();scheduleIdleHint();}}
+  // Mouse/touch drag: press a tile, drag to an adjacent tile, then release to swap.
+  boardEl.addEventListener('pointerdown',event=>{
+    const tile=event.target.closest('.tile');
+    if(!tile||!running||paused||busy||gameOver||event.button>0)return;
+    pointerStart={r:Number(tile.dataset.r),c:Number(tile.dataset.c),pointerId:event.pointerId};
+    clearIdleHint();
+  });
+  window.addEventListener('pointerup',event=>{
+    if(!pointerStart||event.pointerId!==pointerStart.pointerId)return;
+    const start=pointerStart;pointerStart=null;
+    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('.tile');
+    if(!target||!boardEl.contains(target)){
+      if(running&&!paused&&!busy&&!gameOver)scheduleIdleHint();
+      return;
+    }
+    const r=Number(target.dataset.r),c=Number(target.dataset.c);
+    const distance=Math.abs(start.r-r)+Math.abs(start.c-c);
+    if(distance===1&&running&&!paused&&!busy&&!gameOver){
+      suppressBoardClick=true;setTimeout(()=>{suppressBoardClick=false;},0);
+      selected=null;renderBoard();clearIdleHint();trySwap(start.r,start.c,r,c);
+    }else if(distance!==0&&running&&!paused&&!busy&&!gameOver){
+      scheduleIdleHint();
+    }
+  });
+  window.addEventListener('pointercancel',()=>{pointerStart=null;});
+  boardEl.addEventListener('click',event=>{
+    if(suppressBoardClick){event.preventDefault();event.stopPropagation();return;}
+    const tile=event.target.closest('.tile');
+    if(tile)onTileClick(Number(tile.dataset.r),Number(tile.dataset.c));
+  });
+
+  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';lastTime=performance.now();scheduleIdleHint();}else startGame();});
+  $('pauseBtn').addEventListener('click',togglePause);
+  $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;dialogAction='start';$('overlay').classList.remove('hidden');$('dialogIcon').textContent='↻';$('dialogTitle').textContent='Начать заново?';$('dialogText').textContent='Текущая попытка завершится, и оборона начнётся с первой волны.';$('mainAction').textContent='ПЕРЕЗАПУСТИТЬ';}else startGame();});
+  let resizeRefresh=null;
+  function resizeBoard(){
+    clearTimeout(resizeRefresh);
+    resizeRefresh=setTimeout(()=>{
+      const changed=setResponsiveBoardSize();
+      if(changed&&running&&!paused&&!gameOver){clearIdleHint();scheduleIdleHint();}
+    },100);
+  }
+  window.addEventListener('resize',resizeBoard,{passive:true});
+  setResponsiveBoardSize(true);
+  makeBoard();renderBoard();updateTower();updateWaveUI();
+})();
+</script>
+</body>
+</html>

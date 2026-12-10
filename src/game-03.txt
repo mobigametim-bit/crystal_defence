@@ -1,0 +1,83 @@
+) scale(1.15);opacity:.95}}
+@keyframes hit{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.7)}}
+@keyframes crystalPop{0%{transform:scale(1);opacity:1;filter:brightness(1)}55%{transform:scale(1.18);opacity:.9;filter:brightness(2)}100%{transform:scale(.25);opacity:0}}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes hintPulse{from{filter:brightness(1);transform:scale(1)}to{filter:brightness(1.35);transform:scale(.95)}}
+@keyframes specialPulse{from{transform:scale(.92);filter:drop-shadow(0 1px 2px #000)}to{transform:scale(1.08);filter:drop-shadow(0 0 7px var(--special-glow))}}
+@keyframes comboPop{from{transform:scale(.72);opacity:.2}to{transform:scale(1);opacity:1}}
+@keyframes boardMessageLaunch{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}38%{opacity:1;transform:translate(-50%,-58px) scale(1)}100%{opacity:0;transform:translate(-50%,var(--launch-distance)) scale(1.16)}}
+@media (min-width:1000px){.app{padding-left:10px;padding-right:10px;grid-template-rows:50px minmax(165px,32%) minmax(0,1fr)}}
+@media (max-width:650px){
+ .app{padding:0 5px;grid-template-rows:43px minmax(145px,29%) minmax(0,1fr);min-height:0}
+ .brand-sub{display:none}.brand-mark{width:27px;height:27px}.top-actions{gap:4px}.pill{padding:5px 7px;font-size:10px}.icon-btn{width:28px;height:28px}
+ .battle{border-radius:0 0 10px 10px}.battle-top{left:8px;right:8px;top:7px}.battle-message{font-size:9px;max-width:47%}.wave-label{font-size:10px}.tower-wrap{left:1%;width:23%;height:82%;bottom:15%}.tower-health{left:7px;bottom:6px;width:38%}.health-caption{font-size:8px;gap:6px}.health-caption span{white-space:nowrap}
+ .enemy{bottom:15%;width:45px;height:60px}.enemy-name{font-size:7px}.enemy-trait{font-size:6px;padding:1px 2px}.board{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));padding:5px;gap:3px}.tile{border-radius:5px}.tile .symbol{font-size:clamp(12px,4.4vw,22px)}
+ .board-float-message strong{font-size:clamp(21px,6vw,32px);-webkit-text-stroke:.7px #271d19}.board-float-message span{font-size:10px}
+ .weapon-item{font-size:8px;gap:3px}.weapon-dot{width:6px;height:6px}.footer-tip{display:none}.bottom-bar{display:none}.weapon-legend{gap:6px}
+ .dialog{padding:12px 16px}.dialog-icon{font-size:28px;margin-bottom:0}.dialog h1{font-size:20px;margin:3px 0 6px}.dialog p{font-size:11px;line-height:1.35;margin:0 auto 10px}.dialog-stats{display:none}.dialog small{margin-top:5px;font-size:9px}.action-btn{padding:9px 16px}
+}
+@media (max-height:650px){.dialog{padding:10px 14px}.dialog-icon{font-size:26px;margin:0}.dialog h1{font-size:19px;margin:2px 0 5px}.dialog p{font-size:10px;line-height:1.3;margin:0 auto 7px}.dialog-stats{display:none}.dialog small{margin-top:4px}.app{grid-template-rows:38px minmax(130px,30%) minmax(0,1fr)}.brand-mark{width:25px;height:25px}.tile .symbol{font-size:clamp(11px,1.9vw,20px)}.battle-top{top:5px}.tower-wrap{height:80%}.bottom-bar{padding-top:0}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">💎</div>
+      <div style="min-width:0"><div class="brand-title">КРИСТАЛЬНАЯ ОБОРОНА</div><div class="brand-sub">MATCH-3 · TOWER DEFENSE</div></div>
+    </div>
+    <div class="top-actions">
+      <div class="pill">⭐ <b id="score">0</b></div>
+      <div class="pill">🏆 <b id="best">0</b></div>
+      <button class="icon-btn" id="pauseBtn" title="Пауза" aria-label="Пауза">Ⅱ</button>
+      <button class="icon-btn" id="restartBtn" title="Перезапуск" aria-label="Перезапуск">↻</button>
+    </div>
+  </header>
+
+  <section class="battle" id="battle" aria-label="Поле боя">
+    <div class="mountain"></div><div class="mountain m2"></div>
+    <div class="lane"></div>
+    <div class="battle-top">
+      <div class="wave-label"><span id="waveLabel">ВОЛНА 1</span></div>
+      <div class="battle-message" id="battleMessage">Подготовь башню к обороне</div>
+    </div>
+    <div class="tower-wrap" id="tower">
+      <div class="tower-glow"></div>
+      <svg class="tower-svg" viewBox="0 0 150 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9aa8ad"/><stop offset=".42" stop-color="#637783"/><stop offset="1" stop-color="#344957"/></linearGradient>
+          <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a5b8c2"/><stop offset="1" stop-color="#475b69"/></linearGradient>
+          <linearGradient id="window" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff1b1"/><stop offset="1" stop-color="#d58e37"/></linearGradient>
+        </defs>
+        <path d="M22 212 L31 77 L119 77 L130 212Z" fill="url(#stone)" stroke="#172733" stroke-width="4"/>
+        <path d="M18 82 L132 82 L132 62 L119 62 L119 48 L104 48 L104 62 L88 62 L88 48 L73 48 L73 62 L57 62 L57 48 L42 48 L42 62 L27 62 L27 48 L18 48Z" fill="url(#roof)" stroke="#243946" stroke-width="4"/>
+        <path d="M42 77 L52 17 L98 17 L108 77Z" fill="url(#stone)" stroke="#243946" stroke-width="4"/>
+        <path d="M35 21 L75 0 L115 21Z" fill="#526b7a" stroke="#243946" stroke-width="4"/>
+        <path d="M61 18 L61 40 Q75 50 89 40 L89 18Z" fill="#1d2b35"/>
+        <path d="M67 24 L67 40 Q75 44 83 40 L83 24Z" fill="url(#window)" opacity=".95"/>
+        <path d="M57 99 L93 99 L93 160 L57 160Z" fill="#21313a" stroke="#253a46" stroke-width="3"/>
+        <path d="M63 108 L87 108 L87 154 L63 154Z" fill="url(#window)" opacity=".72"/>
+        <path d="M24 173 L126 173 L131 212 L19 212Z" fill="#405765" stroke="#243946" stroke-width="3"/>
+        <path d="M15 212 L135 212" stroke="#17232b" stroke-width="9" stroke-linecap="round"/>
+        <path d="M45 87 L45 99 M105 87 L105 99 M45 141 L45 153 M105 141 L105 153" stroke="#c5c7b9" stroke-width="5" opacity=".35"/>
+        <circle cx="75" cy="30" r="7" fill="#fff1ac" opacity=".8"/>
+      </svg>
+    </div>
+    <div class="tower-health">
+      <div class="health-caption"><span>❤️ БАШНЯ</span><span id="healthText">1000 / 1000</span></div>
+      <div class="health-track"><div class="health-fill" id="healthFill"></div></div>
+    </div>
+    <div class="enemies-layer" id="enemies"></div>
+
+    <footer class="bottom-bar">
+      <div class="weapon-legend">
+        <div class="weapon-item"><i class="weapon-dot" style="background:var(--fire);color:var(--fire)"></i>🔥 Огонь</div>
+        <div class="weapon-item"><i class="weapon-dot" style="background:var(--ice);color:var(--ice)"></i>❄️ Лёд</div>
+        <div class="weapon-item"><i class="weapon-dot" style="background:var(--lightning);color:var(--lightning)"></i>⚡ Молния</div>
+        <div class="weapon-item"><i class="weapon-dot" style="background:var(--poison);color:var(--poison)"></i>☠️ Яд</div>
+        <div class="weapon-item"><i class="weapon-dot" style="background:var(--light);color:var(--light)"></i>✦ Свет</div>
+      </div>
+    </footer>
+  </section>
+
+    <div class="overlay" id="overla

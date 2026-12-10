@@ -1,0 +1,113 @@
+   specials=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+    // Generate a clean, playable board: no pre-existing matches and at least one legal swap.
+    for(let attempt=0;attempt<1000;attempt++){
+      const b=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+      for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+        let t=randType(),guard=0;
+        while(makesRunAt(b,r,c,t)&&guard++<30)t=randType();
+        b[r][c]=t;
+      }
+      if(!findMatches(b).length&&findValidMove(b)){board=b;return;}
+    }
+    // Extremely unlikely fallback: a deterministic clean board with a guaranteed move at (1,2) ↔ (2,2).
+    board=Array.from({length:ROWS},(_,r)=>Array.from({length:COLS},(_,c)=>TYPE_KEYS[(r*2+c*2)%TYPE_KEYS.length]));
+    specials=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+    board[0][0]=TYPE_KEYS[0];board[0][1]=TYPE_KEYS[1];board[0][2]=TYPE_KEYS[0];board[1][1]=TYPE_KEYS[0];
+  }
+  function renderBoard(){
+    boardEl.innerHTML='';
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+      const type=board[r][c],info=TYPES[type],btn=document.createElement('button');
+      const special=specials[r]?.[c]||null;
+      btn.className='tile'+(selected&&selected.r===r&&selected.c===c?' selected':'')+(special?` special special-${special}`:'');btn.type='button';btn.dataset.r=r;btn.dataset.c=c;btn.dataset.type=type;
+      const specialName=special==='bomb'?'бомба: взрыв 3 × 3':special==='rainbow'?'радуга: очистка всех кристаллов этого цвета':special==='cross'?'крест: очистка строки и столбца':'';
+      btn.title=specialName;
+      btn.setAttribute('role','gridcell');btn.setAttribute('aria-label',`${info.name}${special?`, особый кристалл: ${specialName}`:''}, строка ${r+1}, столбец ${c+1}`);
+      if(hintedMove&&((hintedMove[0].r===r&&hintedMove[0].c===c)||(hintedMove[1].r===r&&hintedMove[1].c===c)))btn.classList.add('hint');
+      const marker=special==='bomb'?'💣':special==='rainbow'?'🌈':special==='cross'?'✴️':'';
+      btn.innerHTML=`<span class="symbol">${info.symbol}</span>${marker?`<span class="special-mark">${marker}</span>`:''}`;
+      boardEl.appendChild(btn);
+    }
+  }
+  function setHint(text){$('boardHint').textContent=text;}
+  function clearIdleHint(){
+    if(idleHintTimer){clearTimeout(idleHintTimer);idleHintTimer=null;}
+    if(hintedMove){hintedMove=null;boardEl.querySelectorAll('.tile.hint').forEach(tile=>tile.classList.remove('hint'));}
+  }
+  function scheduleIdleHint(){
+    clearIdleHint();
+    if(!running||paused||busy||gameOver)return;
+    idleHintTimer=setTimeout(()=>{
+      idleHintTimer=null;
+      if(!running||paused||busy||gameOver)return;
+      const move=findValidMove();
+      if(!move){setHint('Нет доступных ходов — поле обновляется');shuffleBoard();return;}
+      hintedMove=move;renderBoard();
+      setHint('Подсказка: переставь две подсвеченные ячейки');
+    },7000);
+  }
+  function onTileClick(r,c){
+    if(!running||paused||busy||gameOver)return;
+    clearIdleHint();
+    if(!selected){selected={r,c};renderBoard();scheduleIdleHint();return;}
+    const {r:sr,c:sc}=selected;
+    if(sr===r&&sc===c){selected=null;renderBoard();scheduleIdleHint();return;}
+    if(Math.abs(sr-r)+Math.abs(sc-c)!==1){selected={r,c};renderBoard();scheduleIdleHint();return;}
+    selected=null;trySwap(sr,sc,r,c);
+  }
+  function setComboBadge(stage,removed,groups){
+    const badge=$('comboBadge');
+    if(!badge)return;
+    badge.textContent=stage>1?`КАСКАД ×${stage} · ${removed} 💎`:`КОМБО · ${groups} ${groups===1?'АТАКА':'АТАКИ'}`;
+    badge.classList.add('visible');
+    if(comboTimer)clearTimeout(comboTimer);
+    comboTimer=setTimeout(()=>badge.classList.remove('visible'),2300);
+  }
+  function clearComboBadge(){if(comboTimer){clearTimeout(comboTimer);comboTimer=null;}const badge=$('comboBadge');if(badge)badge.classList.remove('visible');}
+  function showBoardAnnouncement(cells,title,detail='',color='#ffe59a'){
+    if(!cells?.length||!boardFrameEl||!boardEffectsEl)return;
+    const frameRect=boardFrameEl.getBoundingClientRect();
+    // Keep the battlefield callout readable: a new chain stage replaces the previous floating text.
+    boardEffectsEl.replaceChildren();
+    const points=[];
+    for(const [r,c] of cells){
+      const tile=boardEl.children[r*COLS+c];
+      if(!tile)continue;
+      const rect=tile.getBoundingClientRect();
+      points.push({x:rect.left+rect.width/2-frameRect.left,y:rect.top+rect.height/2-frameRect.top});
+    }
+    if(!points.length)return;
+    const x=points.reduce((sum,p)=>sum+p.x,0)/points.length;
+    const y=points.reduce((sum,p)=>sum+p.y,0)/points.length;
+    const node=document.createElement('div');node.className='board-float-message';
+    node.style.left=x+'px';
+    node.style.top=y+'px';node.style.setProperty('--float-color',color);node.style.setProperty('--launch-distance',`-${Math.min(150,y+14)}px`);
+    const headline=document.createElement('strong');headline.textContent=title;node.appendChild(headline);
+    if(detail){const caption=document.createElement('span');caption.textContent=detail;node.appendChild(caption);}
+    boardEffectsEl.appendChild(node);
+    const messageWidth=node.getBoundingClientRect().width;
+    const safeX=Math.max(messageWidth/2+8,Math.min(frameRect.width-messageWidth/2-8,x));
+    node.style.left=safeX+'px';
+    node.addEventListener('animationend',()=>node.remove(),{once:true});
+    setTimeout(()=>node.remove(),1500);
+  }
+  function crystalCountLabel(n){const n100=n%100,n10=n%10;const word=n10===1&&n100!==11?'КРИСТАЛЛ':n10>=2&&n10<=4&&(n100<12||n100>14)?'КРИСТАЛЛА':'КРИСТАЛЛОВ';return `${n} ${word}`;}
+  function announceMatches(groups,stage,suppressSpecial=false){
+    if(!groups.length)return;
+    const total=groups.reduce((sum,g)=>sum+g.cells.length,0);
+    const allCells=groups.flatMap(g=>g.cells);
+    const info=TYPES[groups[0].type]||TYPES.fire;
+    const patterns=groups.map(g=>suppressSpecial?null:getGroupPattern(g));
+    const specialKind=['rainbow','cross','bomb'].find(kind=>patterns.includes(kind))||null;
+    let title='КОМБО!',detail=`${crystalCountLabel(total)} · ${info.symbol} ${info.name.toUpperCase()}`;
+    let color=info.color;
+    if(stage>0){title=`КАСКАД ×${stage+1}!`;detail=`${groups.length>1?groups.length+' КОМБИНАЦИИ · ':''}${crystalCountLabel(total)} · БОНУС УРОНА +${Math.round(stage*32)}%`;}
+    else if(specialKind==='bomb'){title='БОМБА СОЗДАНА!';detail=`${groups.length>1?groups.length+' КОМБИНАЦИИ · ':''}${crystalCountLabel(total)} · ВЗРЫВ 3 × 3`;color='#ffad79';}
+    else if(specialKind==='rainbow'){title='РАДУГА СОЗДАНА!';detail=`${crystalCountLabel(total)} · ОЧИСТКА ЦВЕТА`;color='#ffe27a';}
+    else if(specialKind==='cross'){title='КРЕСТ СОЗДАН!';detail=`${crystalCountLabel(total)} · УДАР ПО СТРОКЕ И СТОЛБЦУ`;color='#9fe8ff';}
+    else if(groups.length>1){title=`КОМБО ×${groups.length}!`;detail=`${crystalCountLabel(total)} · ${groups.map(g=>TYPES[g.type].symbol).filter((v,i,a)=>a.indexOf(v)===i).join(' + ')}`;}
+    showBoardAnnouncement(allCells,title,detail,color);
+  }
+  function getGroupPattern(group){
+    const set=new Set(group.cells.map(([r,c])=>`${r},${c}`));
+    let maxH=0,maxV=0,hasCo

@@ -1,0 +1,97 @@
+     // Gravity preserves both crystal type and its special power as a single piece.
+      for(let c=0;c<COLS;c++){
+        const survivors=[];for(let r=0;r<ROWS;r++)if(board[r][c]!==null)survivors.push({type:board[r][c],special:specials[r][c]});
+        const missing=ROWS-survivors.length;
+        const col=Array(missing).fill(null).concat(survivors);
+        for(let r=0;r<missing;r++){
+          let choices=TYPE_KEYS.filter(t=>
+            !(r>=2&&col[r-1]?.type===t&&col[r-2]?.type===t) &&
+            !(c>=2&&board[r][c-1]===t&&board[r][c-2]===t) &&
+            !(r+2<ROWS&&col[r+1]?.type===t&&col[r+2]?.type===t)
+          );
+          if(!choices.length)choices=TYPE_KEYS;
+          col[r]={type:choices[Math.floor(Math.random()*choices.length)],special:null};
+        }
+        for(let r=0;r<ROWS;r++){board[r][c]=col[r].type;specials[r][c]=col[r].special;}
+      }
+      renderBoard();stage++;setComboBadge(stage,totalRemoved,matches.length);depth++;await sleep(160);matches=findMatches();
+      if(matches.length)setHint(`Цепная реакция ×${stage+1}!`);
+      preferredSpecial=null;suppressFirstSpecial=false;
+    }
+    if(depth>=8&&findMatches().length){
+      for(let c=0;c<COLS;c++){const vals=board.map(row=>row[c]).filter(Boolean);while(vals.length<ROWS)vals.unshift(randType());for(let r=0;r<ROWS;r++){board[r][c]=vals[r];specials[r][c]=null;}}
+      renderBoard();
+    }
+    if(stage>1)showBattleMessage(`Цепная реакция ×${stage} · бонус урона +${Math.round((stage-1)*28)}%`);
+  }
+  function matchMultiplier(size,depth){let m=1;if(size===4)m=1.45;else if(size===5)m=2.05;else if(size>=6)m=2.05+(size-5)*.27;return m*(1+depth*.32);}
+  function targetEnemy(){return enemies.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x)[0]||null;}
+  function launchAttack(type,size,depth){
+    const typeInfo=TYPES[type],mult=matchMultiplier(size,depth),damage=typeInfo.base*mult;
+    // Matches always award points, even when the lane is temporarily empty between waves.
+    score+=Math.round(size*5*(1+depth*.3));updateScore();
+    const target=targetEnemy();if(!target)return;
+    const from=towerMuzzle(),to=enemyPoint(target);createProjectile(from,to,typeInfo.color);
+    let dealt=damage*(type==='light'?1:(1-target.armor));
+    const primaryHit=damageEnemy(target,dealt,type);
+    showDamage(target,primaryHit.dealt,typeInfo.color,primaryHit.multiplier);
+    if(type==='fire'){
+      for(const other of [...enemies]){if(other!==target&&Math.abs(other.x-target.x)<135){const hit=damageEnemy(other,damage*.38*(1-other.armor),'fire');showDamage(other,hit.dealt,'#ff9b63',hit.multiplier);}}
+      target.burn=Math.max(target.burn,2.6);target.burnDps=Math.max(target.burnDps,7.5*mult);
+    }else if(type==='ice'){
+      target.slowUntil=gameElapsed+2.7;target.slowFactor=.48;
+      showStatus(target,'❄️');
+    }else if(type==='lightning'){
+      const chainTargets=enemies.filter(e=>e!==target&&e.hp>0).sort((a,b)=>Math.abs(a.x-target.x)-Math.abs(b.x-target.x)).slice(0,2);
+      chainTargets.forEach((other,i)=>{const d=damage*(i===0?.52:.34)*(1-other.armor);const hit=damageEnemy(other,d,'lightning');showDamage(other,hit.dealt,'#d0adff',hit.multiplier);createProjectile(enemyPoint(target),enemyPoint(other),'#c9a8ff');});
+    }else if(type==='poison'){
+      target.poison=Math.max(target.poison,3.8);target.poisonDps=Math.max(target.poisonDps,8.5*mult);showStatus(target,'☠️');
+    }
+    if(size>=4)showBattleMessage(size>=5?`${typeInfo.name}: МОЩНАЯ АТАКА!`:`${typeInfo.name}: усиленный выстрел`);
+  }
+  function towerMuzzle(){const rect=battleEl.getBoundingClientRect();return {x:rect.width*.12,y:rect.height*.40};}
+  function enemyPoint(e){return {x:e.x,y:battleEl.clientHeight*.65};}
+  function createProjectile(from,to,color){
+    const node=document.createElement('div');node.className='projectile';node.style.color=color;node.style.background=color;node.style.left=from.x+'px';node.style.top=from.y+'px';node.style.setProperty('--dx',(to.x-from.x)+'px');node.style.setProperty('--dy',(to.y-from.y)+'px');battleEl.appendChild(node);setTimeout(()=>node.remove(),420);
+  }
+  function elementMultiplier(enemy,source){
+    const def=ENEMY_TYPES[enemy.kind];
+    if(!source||!def)return 1;
+    if(def.weakTo?.includes(source))return 1.45;
+    if(def.resistTo?.includes(source))return .65;
+    return 1;
+  }
+  function damageEnemy(enemy,amount,source){
+    if(!enemy||enemy.hp<=0)return {dealt:0,multiplier:1};
+    const multiplier=elementMultiplier(enemy,source),dealt=amount*multiplier;
+    enemy.hp-=dealt;
+    if(enemy.hp<=0){enemy.hp=0;killEnemy(enemy);}
+    else updateEnemyNode(enemy);
+    return {dealt,multiplier};
+  }
+  function showDamage(enemy,value,color,multiplier=1){
+    if(!enemy.node)return;const pop=document.createElement('div');pop.className='damage-pop';
+    pop.textContent=`−${Math.round(value)}${multiplier>1.01?' · СЛАБОСТЬ!':multiplier<.99?' · УСТОЙЧИВОСТЬ':''}`;
+    pop.style.color=multiplier>1.01?'#ffe89a':multiplier<.99?'#b7c8d8':color;pop.style.left=enemy.x+'px';pop.style.bottom='56%';battleEl.appendChild(pop);setTimeout(()=>pop.remove(),850);
+  }
+  function showStatus(enemy,symbol){if(!enemy.node)return;let s=enemy.node.querySelector('.enemy-status');if(s)s.textContent=symbol;}
+  function killEnemy(enemy){
+    if(enemy.dead)return;enemy.dead=true;
+    if(enemy.node){const p=enemy.node.getBoundingClientRect(),b=battleEl.getBoundingClientRect();const pop=document.createElement('div');pop.className='damage-pop';pop.textContent='+'+(enemy.kind==='boss'?120:25);pop.style.left=(p.left-b.left+p.width/2)+'px';pop.style.bottom='52%';pop.style.color='#ffe08b';battleEl.appendChild(pop);setTimeout(()=>pop.remove(),900);enemy.node.remove();}
+    enemies=enemies.filter(e=>e!==enemy);score+=enemy.kind==='boss'?120:25;updateScore();
+  }
+  function updateEnemyNode(e){if(!e.node)return;const fill=e.node.querySelector('.enemy-bar-fill');if(fill)fill.style.width=Math.max(0,e.hp/e.maxHp*100)+'%';}
+  function spawnEnemy(){
+    const waveScale=1+(wave-1)*.11;
+    let kind;
+    const n=Math.random();
+    if(wave%4===0&&spawned===waveTotal-1)kind='boss';
+    else if(wave>=3&&n<.17)kind='brute';
+    else if(wave>=2&&n<.40)kind='armored';
+    else if(n<.70)kind='raider';
+    else kind='runner';
+    const def=ENEMY_TYPES[kind],hp=Math.round(def.hp*waveScale);
+    const e={id:++enemyId,kind,name:def.name,emoji:def.emoji,cls:def.cls,hp,maxHp:hp,x:battleEl.clientWidth+45,speed:def.speed*(battleEl.clientWidth/900)*(1+Math.min(.24,(wave-1)*.025)),damage:def.damage*(1+(wave-1)*.07),armor:def.armor,weakTo:def.weakTo,resistTo:def.resistTo,attackTimer:.3+Math.random()*.4,burn:0,burnDps:0,poison:0,poisonDps:0,slowUntil:0,slowFactor:1,dead:false,node:null};
+    const weakText=def.weakTo.map(t=>TYPES[t].symbol).join(''),resistText=def.resistTo.map(t=>TYPES[t].symbol).join('');
+    const traitTitle=`Уязвимость: ${def.weakTo.map(t=>TYPES[t].name).join(', ')}. Устойчивость: ${def.resistTo.map(t=>TYPES[t].name).join(', ')}.`;
+    const node=document.createElement('div');node.className=`enemy ${e.cls}`;node.title=traitTitle;node.innerHTML=`<div class="enemy-status"></div><div class="enemy-em
