@@ -76,7 +76,7 @@ replace_once(
 
 replace_once(
     "function togglePause(){if(!running||gameOver)return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';",
-    "function togglePause(){if(!running||gameOver)return;paused=!paused;document.body.classList.toggle('game-paused',paused);$('pauseBtn').textContent=paused?'▶':'Ⅱ';",
+    "function togglePause(){if(!running||gameOver)return;paused=!paused;document.body.classList.toggle('game-paused',paused);$('overlay').classList.remove('start-menu');$('pauseBtn').textContent=paused?'▶':'Ⅱ';",
     "pause animation toggle",
 )
 
@@ -89,7 +89,7 @@ replace_once(
 
 replace_once(
     "  $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;dialogAction='start';$('overlay').classList.remove('hidden');",
-    "  $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;document.body.classList.add('game-paused');dialogAction='start';$('overlay').classList.remove('hidden');",
+    "  $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;document.body.classList.add('game-paused');$('overlay').classList.remove('start-menu');dialogAction='start';$('overlay').classList.remove('hidden');",
     "restart confirmation animation pause",
 )
 
