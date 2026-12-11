@@ -95,7 +95,8 @@ y">
     fire:'https://pixelartvfx.com/sfx-library/fireball-cast.ogg',
     ice:'https://pixelartvfx.com/sfx-library/ice-cast.ogg',
     lightning:'https://pixelartvfx.com/sfx-library/lightning-zap.ogg',
-    poison:'https://pixelartvfx.com/sfx-library/poison-bubble.ogg'
+    poison:'https://pixelartvfx.com/sfx-library/poison-bubble.ogg',
+    light:'https://pixelartvfx.com/sfx-library/heal-chime.ogg'
   };
   const crystalSounds=Object.fromEntries(Object.entries(crystalSoundUrls).map(([type,url])=>{
     const audio=new Audio(url);audio.preload='auto';audio.volume=.48;return [type,audio];
