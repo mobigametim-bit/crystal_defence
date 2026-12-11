@@ -64,9 +64,9 @@ oji">${e.emoji}</div><div class="enemy-bar"><div class="enemy-bar-fill"></div></
   }
   function createProjectileEffect(){/* reserved for visual effect additions */}
   function startGame(){
-    clearIdleHint();clearComboBadge();pointerStart=null;cancelAnimationFrame(frameId);running=true;paused=false;gameOver=false;busy=false;selected=null;towerHp=towerMax;score=0;wave=1;enemies.forEach(e=>e.node?.remove());enemies=[];enemyId=0;spawned=0;waveTotal=8;spawnTimer=.8;spawnInterval=2.35;gameElapsed=0;updateScore();updateTower();updateWaveUI();makeBoard();renderBoard();$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';showBattleMessage('Враги идут! Собирай кристаллы');lastTime=performance.now();frameId=requestAnimationFrame(gameLoop);scheduleIdleHint();
+    clearIdleHint();clearComboBadge();pointerStart=null;cancelAnimationFrame(frameId);running=true;paused=false;gameOver=false;busy=false;selected=null;startBackgroundMusic();towerHp=towerMax;score=0;wave=1;enemies.forEach(e=>e.node?.remove());enemies=[];enemyId=0;spawned=0;waveTotal=8;spawnTimer=.8;spawnInterval=2.35;gameElapsed=0;updateScore();updateTower();updateWaveUI();makeBoard();renderBoard();$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';showBattleMessage('Враги идут! Собирай кристаллы');lastTime=performance.now();frameId=requestAnimationFrame(gameLoop);scheduleIdleHint();
   }
-  function togglePause(){if(!running||gameOver)return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';if(paused){clearIdleHint();dialogAction='resume';$('overlay').classList.remove('hidden');$('dialogIcon').textContent='⏸️';$('dialogTitle').textContent='Пауза';$('dialogText').textContent='Враги остановились. Переведи дыхание и продолжай оборону.';$('mainAction').textContent='ПРОДОЛЖИТЬ';}else{$('overlay').classList.add('hidden');lastTime=performance.now();scheduleIdleHint();}}
+  function togglePause(){if(!running||gameOver)return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';if(paused){pauseGameAudio();clearIdleHint();dialogAction='resume';$('overlay').classList.remove('hidden');$('dialogIcon').textContent='⏸️';$('dialogTitle').textContent='Пауза';$('dialogText').textContent='Враги остановились. Переведи дыхание и продолжай оборону.';$('mainAction').textContent='ПРОДОЛЖИТЬ';}else{$('overlay').classList.add('hidden');startBackgroundMusic();lastTime=performance.now();scheduleIdleHint();}}
   // Mouse/touch drag: press a tile, drag to an adjacent tile, then release to swap.
   boardEl.addEventListener('pointerdown',event=>{
     const tile=event.target.closest('.tile');
@@ -98,8 +98,9 @@ oji">${e.emoji}</div><div class="enemy-bar"><div class="enemy-bar-fill"></div></
     if(tile)onTileClick(Number(tile.dataset.r),Number(tile.dataset.c));
   });
 
-  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';lastTime=performance.now();scheduleIdleHint();}else startGame();});
+  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';startBackgroundMusic();lastTime=performance.now();scheduleIdleHint();}else startGame();});
   $('pauseBtn').addEventListener('click',togglePause);
+  $('soundBtn').addEventListener('click',()=>setSoundEnabled(!soundEnabled));
   $('restartBtn').addEventListener('click',()=>{if(running&&!gameOver){paused=true;dialogAction='start';$('overlay').classList.remove('hidden');$('dialogIcon').textContent='↻';$('dialogTitle').textContent='Начать заново?';$('dialogText').textContent='Текущая попытка завершится, и оборона начнётся с первой волны.';$('mainAction').textContent='ПЕРЕЗАПУСТИТЬ';}else startGame();});
   let resizeRefresh=null;
   function resizeBoard(){
