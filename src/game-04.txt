@@ -89,6 +89,39 @@ y">
   $('best').textContent=best;
 
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  // One reusable HTMLAudioElement per sound: assets are fetched once and reused.
+  let soundEnabled=true;
+  const crystalSoundUrls={
+    fire:'https://pixelartvfx.com/sfx-library/fireball-cast.ogg',
+    ice:'https://pixelartvfx.com/sfx-library/ice-cast.ogg',
+    lightning:'https://pixelartvfx.com/sfx-library/lightning-zap.ogg',
+    poison:'https://pixelartvfx.com/sfx-library/poison-bubble.ogg'
+  };
+  const crystalSounds=Object.fromEntries(Object.entries(crystalSoundUrls).map(([type,url])=>{
+    const audio=new Audio(url);audio.preload='auto';audio.volume=.48;return [type,audio];
+  }));
+  const backgroundMusic=new Audio('https://opengameart.org/sites/default/files/Insistent.ogg');
+  backgroundMusic.loop=true;backgroundMusic.preload='none';backgroundMusic.volume=.22;
+  function playCrystalSound(type){
+    if(!soundEnabled)return;
+    const audio=crystalSounds[type];if(!audio)return;
+    try{audio.currentTime=0;const playback=audio.play();if(playback?.catch)playback.catch(()=>{});}catch(_){}
+  }
+  function startBackgroundMusic(){
+    if(!soundEnabled)return;
+    const playback=backgroundMusic.play();if(playback?.catch)playback.catch(()=>{});
+  }
+  function pauseGameAudio(){
+    backgroundMusic.pause();
+    Object.values(crystalSounds).forEach(audio=>audio.pause());
+  }
+  function setSoundEnabled(enabled){
+    soundEnabled=!!enabled;
+    const button=$('soundBtn');
+    if(button){button.textContent=soundEnabled?'🔊':'🔇';button.title=soundEnabled?'Выключить звук':'Включить звук';button.setAttribute('aria-label',button.title);}
+    if(soundEnabled){if(running&&!paused&&!gameOver)startBackgroundMusic();}
+    else pauseGameAudio();
+  }
   const randType=()=>TYPE_KEYS[Math.floor(Math.random()*TYPE_KEYS.length)];
   function makesRunAt(b,r,c,type){
     return (c>=2&&b[r][c-1]===type&&b[r][c-2]===type)||(r>=2&&b[r-1][c]===type&&b[r-2][c]===type);
