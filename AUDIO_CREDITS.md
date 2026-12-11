@@ -1,7 +1,5 @@
 # Audio credits
 
-All audio is loaded from the original creators' public asset pages. The project is personal/non-commercial, but the selected assets are CC0 so the project can retain them if its distribution changes.
-
 ## Crystal sound effects — PixelArtVFX, Magic pack
 
 Source: https://pixelartvfx.com/free-assets/sounds/magic/
@@ -14,17 +12,18 @@ License: CC0 1.0 (public domain dedication). The creator states the sounds may b
 - Poison — Poison bubble: https://pixelartvfx.com/sfx-library/poison-bubble.ogg
 - Light — Heal chime: https://pixelartvfx.com/sfx-library/heal-chime.ogg
 
-## Background music — “Insistent” by yd
+## Background music
 
-Source: https://opengameart.org/content/insistent-background-loop
+The game uses two local music files supplied in the repository:
 
-License: CC0. The source page describes the track as a dark, quiet background loop.
+- `music1.mp3`
+- `music2.mp3`
 
-Audio URL used by the game: https://opengameart.org/sites/default/files/Insistent.ogg
+The tracks alternate automatically. Their original authors and license terms were not documented in the repository; confirm that the files are cleared for the intended distribution.
 
 ## Runtime behavior
 
-- One reusable audio element is created per sound type; repeated matches reuse the same element.
-- Background music starts after the player's Start click (browser autoplay policy), loops, pauses with the game, and resumes with it.
+- One reusable audio element is created per crystal sound type; repeated matches reuse the same element.
+- Background music starts after the player's Start click (browser autoplay policy), alternates between the two local tracks, pauses with the game, and resumes with it.
 - The sound button mutes/unmutes both music and effects.
-- Audio is streamed from the original hosts; the game does not currently bundle copies in the repository.
+- Music is loaded from the repository root; crystal sound effects are loaded from their original hosts.
