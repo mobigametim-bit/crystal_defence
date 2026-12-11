@@ -83,8 +83,8 @@ replace_once(
 
 
 replace_once(
-    "  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';lastTime=performance.now();scheduleIdleHint();}else startGame();});",
-    "  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;document.body.classList.remove('game-paused');$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';lastTime=performance.now();scheduleIdleHint();}else startGame();});",
+    "  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';startBackgroundMusic();lastTime=performance.now();scheduleIdleHint();}else startGame();});",
+    "  $('mainAction').addEventListener('click',()=>{if(dialogAction==='resume'&&paused&&!gameOver){paused=false;document.body.classList.remove('game-paused');$('overlay').classList.add('hidden');$('pauseBtn').textContent='Ⅱ';startBackgroundMusic();lastTime=performance.now();scheduleIdleHint();}else startGame();});",
     "resume animation state reset",
 )
 
