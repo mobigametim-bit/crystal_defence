@@ -21,7 +21,7 @@ replace_once(
     '<link rel="preload" as="image" href="assets/crystal_fire.png" type="image/png">\n'
     '<link rel="preload" as="image" href="assets/crystal_ice.png" type="image/png">\n'
     '<link rel="preload" as="image" href="assets/crystal_lightning.png" type="image/png">\n'
-    '<link rel="preload" as="image" href="assets/crystal_poison.png" type="image/png'>',
+    '<link rel="preload" as="image" href="assets/crystal_poison.png" type="image/png">',
     "crystal sprite preload insertion",
 )
 
