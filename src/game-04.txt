@@ -90,6 +90,7 @@ y">
 
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   // One reusable HTMLAudioElement per sound: assets are fetched once and reused.
+  // CC0 audio is hosted by PixelArtVFX and OpenGameArt; see AUDIO_CREDITS.md.
   let soundEnabled=true;
   const crystalSoundUrls={
     fire:'https://pixelartvfx.com/sfx-library/fireball-cast.ogg',
