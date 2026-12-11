@@ -21,7 +21,10 @@ replace_once(
     '<link rel="preload" as="image" href="assets/crystal_fire.png" type="image/png">\n'
     '<link rel="preload" as="image" href="assets/crystal_ice.png" type="image/png">\n'
     '<link rel="preload" as="image" href="assets/crystal_lightning.png" type="image/png">\n'
-    '<link rel="preload" as="image" href="assets/crystal_poison.png" type="image/png">',
+    '<link rel="preload" as="image" href="assets/crystal_poison.png" type="image/png">\n'
+    '<link rel="preload" as="image" href="assets/crystal_light.png" type="image/png">\n'
+    '<link rel="preload" as="image" href="assets/special_bomb.png" type="image/png">\n'
+    '<link rel="preload" as="image" href="assets/special_rainbow.png" type="image/png">',
     "crystal sprite preload insertion",
 )
 
@@ -42,7 +45,7 @@ sprite_css = """
 .crystal-sprite{position:absolute;inset:1%;z-index:1;display:block;background-repeat:no-repeat;background-size:400% 400%;background-position:0 0;pointer-events:none;image-rendering:auto;animation:crystalSprite 3s infinite;animation-delay:var(--sprite-delay,0s)}
 .sprite-fire{background-image:url("assets/crystal_fire.png")}
 .sprite-ice{background-image:url("assets/crystal_ice.png")}
-.sprite-lightning{background-image:url("assets/crystal_lightning.png")}\n.sprite-poison{background-image:url("assets/crystal_poison.png")}
+.sprite-lightning{background-image:url("assets/crystal_lightning.png")}\n.sprite-poison{background-image:url("assets/crystal_poison.png")}\n.sprite-light{background-image:url("assets/crystal_light.png")}\n.sprite-special-bomb{background-image:url("assets/special_bomb.png")}\n.sprite-special-rainbow{background-image:url("assets/special_rainbow.png")}
 .tile.special .crystal-sprite{filter:drop-shadow(0 0 7px var(--special-glow,#fff))}
 .game-paused .crystal-sprite{animation-play-state:paused}
 @keyframes crystalSprite{FRAMES}
@@ -56,15 +59,17 @@ replace_once(
 
 replace_once(
     "      btn.className='tile'+(selected&&selected.r===r&&selected.c===c?' selected':'')+(special?` special special-${special}`:'');btn.type='button';btn.dataset.r=r;btn.dataset.c=c;btn.dataset.type=type;",
-    "      const hasSprite=type==='fire'||type==='ice'||type==='lightning'||type==='poison';\n"
+    "      const hasSprite=['fire','ice','lightning','poison','light'].includes(type);\n"
+    "      const spriteName=special==='bomb'?'sprite-special-bomb':special==='rainbow'?'sprite-special-rainbow':`sprite-${type}`;\n"
     "      btn.className='tile'+(hasSprite?' has-sprite':'')+(selected&&selected.r===r&&selected.c===c?' selected':'')+(special?` special special-${special}`:'');btn.type='button';btn.dataset.r=r;btn.dataset.c=c;btn.dataset.type=type;",
     "tile class insertion",
 )
 
 replace_once(
     '      btn.innerHTML=`<span class="symbol">${info.symbol}</span>${marker?`<span class="special-mark">${marker}</span>`:\'\'}`;',
-    '      const visual=hasSprite?`<span class="crystal-sprite sprite-${type}" aria-hidden="true"></span>`:`<span class="symbol">${info.symbol}</span>`;\n'
-    '      btn.innerHTML=`${visual}${marker?`<span class="special-mark">${marker}</span>`:\'\'}`;\n'
+    '      const visual=hasSprite?`<span class="crystal-sprite ${spriteName}" aria-hidden="true"></span>`:`<span class="symbol">${info.symbol}</span>`;\n'
+    '      const markerOverlay=(special===\'bomb\'||special===\'rainbow\')?\'\':(marker?`<span class="special-mark">${marker}</span>`:\'\');\n'
+    '      btn.innerHTML=`${visual}${markerOverlay}`;\n'
     '      if(hasSprite)btn.style.setProperty(\'--sprite-delay\',`-${((r*COLS+c)%16)*0.1}s`);',
     "tile visual insertion",
 )
@@ -94,8 +99,10 @@ replace_once(
     "restart confirmation animation pause",
 )
 
-if any(f"assets/crystal_{kind}.png" not in source for kind in ("fire","ice","lightning","poison")):
-    raise SystemExit("Patch aborted: a crystal sprite reference is missing")
+if any(f"assets/crystal_{kind}.png" not in source for kind in ("fire","ice","lightning","poison","light")):
+    raise SystemExit("Patch aborted: a regular crystal sprite reference is missing")
+if any(f"assets/{kind}.png" not in source for kind in ("special_bomb","special_rainbow")):
+    raise SystemExit("Patch aborted: a special crystal sprite reference is missing")
 
 html_path.write_text(source, encoding="utf-8")
 print(f"Patched {html_path} ({len(source)} characters)")
