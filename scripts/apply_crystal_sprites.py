@@ -20,7 +20,8 @@ replace_once(
     '<meta name="theme-color" content="#101722" />\n'
     '<link rel="preload" as="image" href="assets/crystal_fire.png" type="image/png">\n'
     '<link rel="preload" as="image" href="assets/crystal_ice.png" type="image/png">\n'
-    '<link rel="preload" as="image" href="assets/crystal_lightning.png" type="image/png">',
+    '<link rel="preload" as="image" href="assets/crystal_lightning.png" type="image/png">\n'
+    '<link rel="preload" as="image" href="assets/crystal_poison.png" type="image/png'>',
     "crystal sprite preload insertion",
 )
 
@@ -41,7 +42,7 @@ sprite_css = """
 .crystal-sprite{position:absolute;inset:1%;z-index:1;display:block;background-repeat:no-repeat;background-size:400% 400%;background-position:0 0;pointer-events:none;image-rendering:auto;animation:crystalSprite 3s infinite;animation-delay:var(--sprite-delay,0s)}
 .sprite-fire{background-image:url("assets/crystal_fire.png")}
 .sprite-ice{background-image:url("assets/crystal_ice.png")}
-.sprite-lightning{background-image:url("assets/crystal_lightning.png")}
+.sprite-lightning{background-image:url("assets/crystal_lightning.png")}\n.sprite-poison{background-image:url("assets/crystal_poison.png")}
 .tile.special .crystal-sprite{filter:drop-shadow(0 0 7px var(--special-glow,#fff))}
 .game-paused .crystal-sprite{animation-play-state:paused}
 @keyframes crystalSprite{FRAMES}
@@ -55,7 +56,7 @@ replace_once(
 
 replace_once(
     "      btn.className='tile'+(selected&&selected.r===r&&selected.c===c?' selected':'')+(special?` special special-${special}`:'');btn.type='button';btn.dataset.r=r;btn.dataset.c=c;btn.dataset.type=type;",
-    "      const hasSprite=type==='fire'||type==='ice'||type==='lightning';\n"
+    "      const hasSprite=type==='fire'||type==='ice'||type==='lightning'||type==='poison';\n"
     "      btn.className='tile'+(hasSprite?' has-sprite':'')+(selected&&selected.r===r&&selected.c===c?' selected':'')+(special?` special special-${special}`:'');btn.type='button';btn.dataset.r=r;btn.dataset.c=c;btn.dataset.type=type;",
     "tile class insertion",
 )
@@ -93,7 +94,7 @@ replace_once(
     "restart confirmation animation pause",
 )
 
-if "assets/crystal_fire.png" not in source or "assets/crystal_ice.png" not in source or "assets/crystal_lightning.png" not in source:
+if any(f"assets/crystal_{kind}.png" not in source for kind in ("fire","ice","lightning","poison")):
     raise SystemExit("Patch aborted: a crystal sprite reference is missing")
 
 html_path.write_text(source, encoding="utf-8")
