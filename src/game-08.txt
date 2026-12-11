@@ -28,7 +28,7 @@ oji">${e.emoji}</div><div class="enemy-bar"><div class="enemy-bar-fill"></div></
   async function finishLoadingScreen(){
     const loader=$('assetLoader');
     if(!loader)return;
-    const spriteUrls=['assets/crystal_fire.png','assets/crystal_ice.png','assets/crystal_lightning.png'];
+    const spriteUrls=['assets/crystal_fire.png','assets/crystal_ice.png','assets/crystal_lightning.png','assets/crystal_poison.png'];
     const imagePromises=spriteUrls.map(url=>new Promise(resolve=>{
       const image=new Image();
       let settled=false;
