@@ -28,6 +28,7 @@
   function targetEnemy(){return enemies.filter(e=>e.hp>0).sort((a,b)=>a.x-b.x)[0]||null;}
   function launchAttack(type,size,depth,comboNumber=0){
     const typeInfo=TYPES[type],mult=matchMultiplier(size,depth),comboMultiplier=1+Math.max(0,comboNumber)*.10,damage=typeInfo.base*mult*comboMultiplier;
+    playCrystalSound(type);
     // Matches always award points, even when the lane is temporarily empty between waves.
     score+=Math.round(size*5*(1+depth*.3));updateScore();
     const target=targetEnemy();if(!target)return;
