@@ -102,8 +102,18 @@ y">
   const crystalSounds=Object.fromEntries(Object.entries(crystalSoundUrls).map(([type,url])=>{
     const audio=new Audio(url);audio.preload='auto';audio.volume=.48;return [type,audio];
   }));
-  const backgroundMusic=new Audio('https://opengameart.org/sites/default/files/Insistent.ogg');
-  backgroundMusic.loop=true;backgroundMusic.preload='none';backgroundMusic.volume=.22;
+  // Local background-music playlist. Tracks alternate automatically.
+  const backgroundTracks=['music1.mp3','music2.mp3'].map(src=>{
+    const audio=new Audio(src);audio.preload='auto';audio.volume=.22;return audio;
+  });
+  let currentMusicIndex=Math.floor(Math.random()*backgroundTracks.length);
+  backgroundTracks.forEach((audio,index)=>{
+    audio.addEventListener('ended',()=>{
+      if(index!==currentMusicIndex)return;
+      currentMusicIndex=(currentMusicIndex+1)%backgroundTracks.length;
+      if(soundEnabled&&running&&!paused&&!gameOver)startBackgroundMusic();
+    });
+  });
   function playCrystalSound(type){
     if(!soundEnabled)return;
     const audio=crystalSounds[type];if(!audio)return;
@@ -111,10 +121,13 @@ y">
   }
   function startBackgroundMusic(){
     if(!soundEnabled)return;
-    const playback=backgroundMusic.play();if(playback?.catch)playback.catch(()=>{});
+    const audio=backgroundTracks[currentMusicIndex];
+    if(!audio)return;
+    backgroundTracks.forEach((track,index)=>{if(index!==currentMusicIndex)track.pause();});
+    const playback=audio.play();if(playback?.catch)playback.catch(()=>{});
   }
   function pauseGameAudio(){
-    backgroundMusic.pause();
+    backgroundTracks.forEach(audio=>audio.pause());
     Object.values(crystalSounds).forEach(audio=>audio.pause());
   }
   function setSoundEnabled(enabled){
