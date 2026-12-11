@@ -29,6 +29,7 @@
     <div class="top-actions">
       <div class="pill">⭐ <b id="score">0</b></div>
       <div class="pill">🏆 <b id="best">0</b></div>
+      <button class="icon-btn" id="soundBtn" title="Выключить звук" aria-label="Выключить звук">🔊</button>
       <button class="icon-btn" id="pauseBtn" title="Пауза" aria-label="Пауза">Ⅱ</button>
       <button class="icon-btn" id="restartBtn" title="Перезапуск" aria-label="Перезапуск">↻</button>
     </div>
