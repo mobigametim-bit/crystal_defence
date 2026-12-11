@@ -45,7 +45,11 @@ sprite_css = """
 .crystal-sprite{position:absolute;inset:1%;z-index:1;display:block;background-repeat:no-repeat;background-size:400% 400%;background-position:0 0;pointer-events:none;image-rendering:auto;animation:crystalSprite 3s infinite;animation-delay:var(--sprite-delay,0s)}
 .sprite-fire{background-image:url("assets/crystal_fire.png")}
 .sprite-ice{background-image:url("assets/crystal_ice.png")}
-.sprite-lightning{background-image:url("assets/crystal_lightning.png")}\n.sprite-poison{background-image:url("assets/crystal_poison.png")}\n.sprite-light{background-image:url("assets/crystal_light.png")}\n.sprite-special-bomb{background-image:url("assets/special_bomb.png")}\n.sprite-special-rainbow{background-image:url("assets/special_rainbow.png")}
+.sprite-lightning{background-image:url("assets/crystal_lightning.png")}
+.sprite-poison{background-image:url("assets/crystal_poison.png")}
+.sprite-light{background-image:url("assets/crystal_light.png")}
+.sprite-special-bomb{background-image:url("assets/special_bomb.png")}
+.sprite-special-rainbow{background-image:url("assets/special_rainbow.png")}
 .tile.special .crystal-sprite{filter:drop-shadow(0 0 7px var(--special-glow,#fff))}
 .game-paused .crystal-sprite{animation-play-state:paused}
 @keyframes crystalSprite{FRAMES}
